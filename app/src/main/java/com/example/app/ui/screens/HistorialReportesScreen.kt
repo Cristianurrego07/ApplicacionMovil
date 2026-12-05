@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,13 +21,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -47,41 +42,9 @@ fun HistorialReportesScreen(
     reportes: List<Reporte>,
     compromisos: List<Compromiso> = emptyList(),
     esAgente: Boolean = false,
+    onVerConversacion: (String) -> Unit = {},
     onVolver: () -> Unit
 ) {
-    var reporteSeleccionado by remember { mutableStateOf<Reporte?>(null) }
-
-    reporteSeleccionado?.let { reporte ->
-        val compromiso = compromisos.find { it.folio == reporte.folio }
-        AlertDialog(
-            onDismissRequest = { reporteSeleccionado = null },
-            title = { Text(text = compromiso?.empresa ?: "Detalle del reporte") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(text = "Compromiso: ${reporte.folio}")
-                    compromiso?.let { Text(text = "Concepto: ${it.concepto}") }
-                    Text(text = "Motivo: ${reporte.motivo}")
-                    Text(text = "Estado: ${if (reporte.estado == "Abierto") "Pendiente" else reporte.estado}")
-                    Text(
-                        text = "Respuesta",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = reporte.respuesta?.takeIf { it.isNotBlank() }
-                            ?: "Aún no hay una respuesta disponible.",
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { reporteSeleccionado = null }) {
-                    Text(text = "Cerrar")
-                }
-            }
-        )
-    }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -134,7 +97,7 @@ fun HistorialReportesScreen(
                         "${it.empresa} · ${reporte.folio}"
                     } ?: "Compromiso: ${reporte.folio}"
                     Card(
-                        onClick = { reporteSeleccionado = reporte },
+                        onClick = { onVerConversacion(reporte.folio) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface
@@ -154,7 +117,7 @@ fun HistorialReportesScreen(
                                 if (reporte.estado == "Abierto") "Pendiente" else reporte.estado
                             )
                             Text(
-                                text = "Ver detalle y respuesta",
+                                text = "Abrir conversación",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )

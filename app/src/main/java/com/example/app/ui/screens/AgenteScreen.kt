@@ -80,6 +80,7 @@ fun AgenteScreen(
     onVerPerfil: () -> Unit,
     onVerHistorial: () -> Unit,
     onCerrarSesion: () -> Unit,
+    onVerConversacion: (String) -> Unit = {},
     onCambiarEstado: (Reporte, String, String) -> Boolean
 ) {
     var pestanaSeleccionada by remember {
@@ -115,6 +116,11 @@ fun AgenteScreen(
                         Text("Empresa: ${it.empresa}")
                         Text("Concepto: ${it.concepto}")
                     }
+                    TextButton(onClick = {
+                        reporteSeleccionado = null
+                        respuestaViewModel.limpiar()
+                        onVerConversacion(reporte.folio)
+                    }) { Text(if (resuelto) "Ver conversación" else "Ver conversación o solicitar información") }
                     Text("Motivo del cliente: ${reporte.motivo}")
                     if (resuelto) {
                         Text("Respuesta: ${reporte.respuesta ?: "Sin respuesta registrada"}")
@@ -202,7 +208,7 @@ fun AgenteScreen(
                         Text("Flex", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.titleLarge)
                     }
                     Text(
-                        text = "Agente · ${usuario?.nombre ?: "Usuario"}",
+                        text = listOfNotNull("Agente", usuario?.empresa, usuario?.nombre).joinToString(" · "),
                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
@@ -427,6 +433,12 @@ fun AgenteScreen(
                                         )
                                     }
                                 }
+
+                                BotonSecundario(
+                                    texto = "Abrir conversación",
+                                    onClick = { onVerConversacion(reporte.folio) },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
 
                                 errorAccion?.let { mensaje ->
                                     Text(

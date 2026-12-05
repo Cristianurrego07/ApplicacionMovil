@@ -1,5 +1,7 @@
 package com.example.app.ui.screens
 
+import com.example.app.ui.components.SelectorComuna
+
 import androidx.compose.foundation.clickable
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
@@ -170,6 +172,7 @@ fun PerfilScreen(
                         value = perfilEstado.nombre,
                         onValueChange = perfilViewModel::onNombreCambia,
                         label = { Text("Nombre completo") },
+                        placeholder = { Text("Ej. Pedro Pérez") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         isError = perfilEstado.errorNombre != null,
@@ -184,6 +187,7 @@ fun PerfilScreen(
                         value = perfilEstado.rut,
                         onValueChange = perfilViewModel::onRutCambia,
                         label = { Text("RUT") },
+                        placeholder = { Text("Ej. 12.345.678-5") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         isError = perfilEstado.errorRut != null,
@@ -198,6 +202,7 @@ fun PerfilScreen(
                         value = perfilEstado.correo,
                         onValueChange = perfilViewModel::onCorreoCambia,
                         label = { Text("Correo electrónico") },
+                        placeholder = { Text("Ej. pedro@ejemplo.cl") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -215,6 +220,7 @@ fun PerfilScreen(
                         value = perfilEstado.telefono,
                         onValueChange = perfilViewModel::onTelefonoCambia,
                         label = { Text("Teléfono") },
+                        placeholder = { Text("Ej. +56 9 1234 5678") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -232,6 +238,7 @@ fun PerfilScreen(
                         value = perfilEstado.direccion,
                         onValueChange = perfilViewModel::onDireccionCambia,
                         label = { Text("Dirección") },
+                        placeholder = { Text("Ej. Av. Providencia 123") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         isError = perfilEstado.errorDireccion != null,
@@ -242,19 +249,7 @@ fun PerfilScreen(
                         }
                     )
 
-                    OutlinedTextField(
-                        value = perfilEstado.ciudad,
-                        onValueChange = perfilViewModel::onCiudadCambia,
-                        label = { Text("Ciudad") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        isError = perfilEstado.errorCiudad != null,
-                        supportingText = {
-                            perfilEstado.errorCiudad?.let { mensaje ->
-                                Text(text = mensaje)
-                            }
-                        }
-                    )
+                    SelectorComuna(perfilEstado.ciudad, perfilViewModel::onCiudadCambia)
 
                     perfilEstado.errorGuardado?.let { mensaje ->
                         Text(

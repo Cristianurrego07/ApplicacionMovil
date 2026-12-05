@@ -10,5 +10,6 @@ data class Usuario(
     val telefono: String = "",
     val direccion: String = "",
     val ciudad: String = "",
-    val avatar: ByteArray? = null
+    val avatar: ByteArray? = null,
+    val empresa: String? = null
 )

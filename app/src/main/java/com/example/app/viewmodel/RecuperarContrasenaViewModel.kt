@@ -54,6 +54,10 @@ class RecuperarContrasenaViewModel : ViewModel() {
         }
     }
 
+    fun onAlternarVisibilidadConfirmacion() {
+        _uiState.update { it.copy(confirmacionVisible = !it.confirmacionVisible) }
+    }
+
     fun onAlternarVisibilidad() {
         _uiState.update {
             it.copy(

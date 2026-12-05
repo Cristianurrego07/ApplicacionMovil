@@ -7,6 +7,7 @@ data class FormularioUiState(
     val contrasena: String = "",
     val confirmarContrasena: String = "",
     val contrasenaVisible: Boolean = false,
+    val confirmacionVisible: Boolean = false,
     val aceptaTerminos: Boolean = false,
     val errorNombre: String? = null,
     val errorRut: String? = null,

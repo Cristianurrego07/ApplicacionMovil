@@ -4,12 +4,13 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import com.example.app.data.SesionPreferencias
+import com.example.app.data.remote.ApiClient
 import com.example.app.data.remote.PagoFlexRepository
+import com.example.app.model.AdjuntoTicket
 import com.example.app.data.remote.Resultado
 import com.example.app.model.Comprobante
 import com.example.app.model.Compromiso
 import com.example.app.model.Reporte
-import com.example.app.model.Servicio
 import com.example.app.model.Usuario
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,9 +35,6 @@ class PagoFlexViewModel(
     private val _compromisos = MutableStateFlow<List<Compromiso>>(emptyList())
     val compromisos: StateFlow<List<Compromiso>> = _compromisos.asStateFlow()
 
-    private val _servicios = MutableStateFlow<List<Servicio>>(emptyList())
-    val servicios: StateFlow<List<Servicio>> = _servicios.asStateFlow()
-
     private val _reportes = MutableStateFlow<List<Reporte>>(emptyList())
     val reportes: StateFlow<List<Reporte>> = _reportes.asStateFlow()
 
@@ -57,13 +55,14 @@ class PagoFlexViewModel(
         }
 
     fun guardarSesion(id: Long) {
-        sesion.guardar(id)
+        sesion.guardar(id, ApiClient.tokenSesion)
     }
 
     fun recuperarSesion(): Usuario? {
         val id = sesion.leer()
-        if (id == -1L) return null
-        return red { repo.buscarPorId(id) }.also { usuario ->
+        ApiClient.tokenSesion = sesion.leerToken()
+        if (id == -1L || ApiClient.tokenSesion == null) return null
+        return red { repo.recuperarSesion(id) }.also { usuario ->
             if (usuario == null && ultimoError?.contains("conexión", ignoreCase = true) != true) {
                 sesion.borrar()
             }
@@ -79,8 +78,8 @@ class PagoFlexViewModel(
 
     fun cerrarSesion() {
         sesion.borrar()
+        ApiClient.tokenSesion = null
         _usuarioActual.value = null
-        _servicios.value = emptyList()
         _compromisos.value = emptyList()
         _reportes.value = emptyList()
         _montosPagados.value = emptyMap()
@@ -91,7 +90,9 @@ class PagoFlexViewModel(
             repo.registrarUsuario(
                 rut = usuario.rut, nombre = usuario.nombre, correo = usuario.correo, contrasena = clave,
                 rolId = usuario.rolId, telefono = usuario.telefono, direccion = usuario.direccion, ciudad = usuario.ciudad
-            )
+            ).let { registro ->
+                if (registro is Resultado.Ok) repo.iniciarSesion(usuario.correo, clave) else registro
+            }
         }
 
     fun buscarPorId(id: Long): Usuario? = red { repo.buscarPorId(id) }
@@ -99,17 +100,25 @@ class PagoFlexViewModel(
     fun actualizarUsuario(usuario: Usuario): Int =
         if (redOk { repo.actualizarUsuario(usuario) }) 1 else 0
 
-    fun actualizarAvatar(id: Long, bytes: ByteArray): Boolean =
-        redOk { repo.actualizarAvatar(id, bytes) }
+    fun registrarAgente(usuario: Usuario, clave: String): Usuario? = red { repo.registrarAgente(usuario, clave) }
+
+    suspend fun actualizarAvatar(id: Long, bytes: ByteArray): Boolean =
+        when (val guardado = repo.actualizarAvatar(id, bytes)) {
+            is Resultado.Ok -> {
+                _usuarioActual.update { usuario -> if (usuario?.id == id) guardado.dato else usuario }
+                true
+            }
+            is Resultado.Error -> false
+        }
 
     fun cambiarContrasena(id: Long, actual: String, nueva: String): Boolean =
         redOk { repo.cambiarContrasena(id, actual, nueva) }
 
+    fun listarCompromisosAgente(): List<Compromiso> =
+        red { repo.listarCompromisosAgente() } ?: emptyList()
+
     fun listarCompromisos(id: Long? = null): List<Compromiso> =
         red { repo.listarCompromisos(usuarioId = id) } ?: emptyList()
-
-    fun eliminarCompromiso(folio: String, id: Long): Boolean =
-        redOk { repo.eliminarCompromiso(folio) }
 
     fun cargarCompromisos(compromisos: List<Compromiso>) {
         _compromisos.value = compromisos
@@ -133,22 +142,29 @@ class PagoFlexViewModel(
     }
 
     fun listarReportes(): List<Reporte> =
-        red { repo.listarReportes() } ?: emptyList()
+        red { repo.listarReportes(_usuarioActual.value?.takeUnless { it.rolNombre == "AGENTE" }?.id) } ?: emptyList()
 
     fun cargarReportes(reportes: List<Reporte>) {
         _reportes.value = reportes
     }
 
-    fun registrarReporte(folio: String, motivo: String): Boolean {
+    suspend fun registrarReporte(folio: String, motivo: String, texto: String, adjunto: AdjuntoTicket?): Boolean {
         val usuarioId = _usuarioActual.value?.id ?: return false
-        return redOk { repo.registrarReporte(folio, usuarioId, motivo) }
+        return repo.registrarReporte(folio, usuarioId, motivo, texto, adjunto) is Resultado.Ok
     }
+
+    suspend fun conversacion(folio: String) = repo.conversacion(folio)
+    suspend fun enviarMensaje(folio: String, texto: String, adjunto: AdjuntoTicket?) =
+        repo.enviarMensaje(folio, texto, adjunto)
+    suspend fun descargarAdjunto(folio: String, id: Long) = repo.descargarAdjunto(folio, id)
 
     fun actualizarEstadoReporte(folio: String, estado: String): Boolean =
         redOk { repo.tomarReporte(folio) }
 
     fun resolverReporte(folio: String, estado: String, respuesta: String): Boolean =
         redOk { repo.resolverReporte(folio, estado, respuesta) }
+
+    suspend fun clientesParaCompromiso() = repo.clientesParaCompromiso()
 
     fun listarCompromisosEjecutivo(id: Long): List<Compromiso> =
         red { repo.listarCompromisosEjecutivo(id) } ?: emptyList()
@@ -169,19 +185,6 @@ class PagoFlexViewModel(
     suspend fun anularCompromisoEjecutivo(id: Long, folio: String, motivo: String): Boolean =
         repo.anularCompromisoEjecutivo(id, folio, motivo) is Resultado.Ok
 
-    suspend fun listarServicios(id: Long): List<Servicio> =
-        when (val respuesta = repo.listarServicios(id)) {
-            is Resultado.Ok -> respuesta.dato
-            is Resultado.Error -> _servicios.value.filter { it.usuarioId == id }
-        }
-
-    fun cargarServicios(servicios: List<Servicio>) {
-        _servicios.value = servicios
-    }
-
-    suspend fun insertarServicio(servicio: Servicio): Resultado<Servicio> =
-        repo.asociarServicio(servicio)
-
     suspend fun crearCuotasServicio(usuarioId: Long, folio: String, cantidad: Int) =
         incorporarCuotas(repo.crearCuotas(usuarioId, folio, cantidad))
 
@@ -197,9 +200,5 @@ class PagoFlexViewModel(
             }
         }
         return resultado
-    }
-
-    fun agregarServicio(servicio: Servicio) {
-        _servicios.update { lista -> listOf(servicio) + lista }
     }
 }

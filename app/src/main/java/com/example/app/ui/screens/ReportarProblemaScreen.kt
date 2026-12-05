@@ -52,7 +52,7 @@ import com.example.app.ui.theme.AppThemePreview
 fun ReportarProblemaScreen(
     compromisos: List<Compromiso>,
     onVolver: () -> Unit,
-    onReportar: (String, String) -> Boolean
+    onReportar: suspend (String, String, String, com.example.app.model.AdjuntoTicket?) -> Boolean
 ) {
     val reportables = compromisos.filter {
         it.estado == "Pendiente" || it.estado == "Vencido"
@@ -129,7 +129,7 @@ fun ReportarProblemaScreen(
     compromisoSeleccionado?.let { compromiso ->
         DialogoReporte(
             compromiso = compromiso,
-            onEnviar = { motivo -> onReportar(compromiso.folio, motivo) },
+            onEnviar = { motivo, texto, adjunto -> onReportar(compromiso.folio, motivo, texto, adjunto) },
             onCerrar = { compromisoSeleccionado = null },
             onExito = {
                 compromisoSeleccionado = null
@@ -165,7 +165,7 @@ private fun ReportarProblemaPreview() {
                 Compromiso("PF-002", "Enel", usuario, "Electricidad", 28000, "2026-10-20", "Vencido")
             ),
             onVolver = {},
-            onReportar = { _, _ -> true }
+            onReportar = { _, _, _, _ -> true }
         )
     }
 }
@@ -177,7 +177,7 @@ private fun ReportarProblemaVacioPreview() {
         ReportarProblemaScreen(
             compromisos = emptyList(),
             onVolver = {},
-            onReportar = { _, _ -> true }
+            onReportar = { _, _, _, _ -> true }
         )
     }
 }

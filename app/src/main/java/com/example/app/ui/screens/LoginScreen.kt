@@ -135,6 +135,7 @@ fun LoginContent(
                 OutlinedTextField(
                     value = estado.identificador,
                     onValueChange = onIdentificador,
+                    placeholder = { Text("Ej. pedro@ejemplo.cl o 12.345.678-5") },
                     label = {
                         Text(
                             text = "Correo electrónico o RUT",

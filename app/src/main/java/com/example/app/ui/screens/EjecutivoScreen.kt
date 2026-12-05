@@ -67,7 +67,8 @@ fun EjecutivoScreen(
     onCerrarSesion: () -> Unit,
     onVerDetalle: (String) -> Unit,
     onVerPerfil: () -> Unit = {},
-    onRegistrarCompromiso: () -> Unit = {}
+    onRegistrarCompromiso: () -> Unit = {},
+    onCrearAgente: () -> Unit = {}
 ) {
     val mes = java.text.SimpleDateFormat("yyyy-MM", Locale.US).format(java.util.Date())
     var estado by remember { mutableStateOf("Todos") }
@@ -98,7 +99,7 @@ fun EjecutivoScreen(
                         Text("Flex", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.titleLarge)
                     }
                     Text(
-                        text = "Ejecutivo · ${usuario?.nombre ?: "Usuario"}",
+                        text = listOfNotNull("Ejecutivo", usuario?.empresa, usuario?.nombre).joinToString(" · "),
                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
@@ -126,6 +127,12 @@ fun EjecutivoScreen(
                             scope.launch { menu.close() }
                             onRegistrarCompromiso()
                         }
+                    )
+                    NavigationDrawerItem(
+                        label = { Text("Crear agente") },
+                        selected = false,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        onClick = { scope.launch { menu.close(); onCrearAgente() } }
                     )
                     HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                     Text(

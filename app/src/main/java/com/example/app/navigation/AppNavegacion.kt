@@ -21,16 +21,14 @@ import com.example.app.ui.screens.AgenteScreen
 import com.example.app.ui.screens.EjecutivoScreen
 import com.example.app.ui.screens.DetalleEjecutivoScreen
 import com.example.app.ui.screens.RegistrarCompromisoScreen
-import com.example.app.ui.screens.AgregarServicioScreen
 import com.example.app.ui.screens.ComprobanteScreen
 import com.example.app.ui.screens.DetalleScreen
 import com.example.app.ui.screens.FormularioScreen
 import com.example.app.ui.screens.HistorialPagosScreen
 import com.example.app.ui.screens.HistorialReportesScreen
+import com.example.app.ui.screens.ConversacionReporteScreen
 import com.example.app.ui.screens.InicioScreen
 import com.example.app.ui.screens.LoginScreen
-import com.example.app.ui.screens.MisServiciosScreen
-import com.example.app.ui.screens.ServiciosAsociadosScreen
 import com.example.app.ui.screens.PasoRecuperacion
 import com.example.app.ui.screens.PerfilScreen
 import com.example.app.ui.screens.RecuperarContrasenaScreen
@@ -50,27 +48,16 @@ fun AppNavegacion() {
     val compromisos by pagoFlexViewModel.compromisos.collectAsStateWithLifecycle()
     val reportes by pagoFlexViewModel.reportes.collectAsStateWithLifecycle()
     val usuarioActual by pagoFlexViewModel.usuarioActual.collectAsStateWithLifecycle()
-    val servicios by pagoFlexViewModel.servicios.collectAsStateWithLifecycle()
     val montosPagadosEjecutivo by pagoFlexViewModel.montosPagados.collectAsStateWithLifecycle()
 
     suspend fun cargarDatosUsuario(usuarioId: Long, rolNombre: String? = null) = withContext(Dispatchers.IO) {
         val esEjecutivo = rolNombre?.equals("EJECUTIVO", ignoreCase = true) == true
         val compromisosVisibles = when {
             esEjecutivo -> pagoFlexViewModel.listarCompromisosEjecutivo(usuarioId)
-            rolNombre == "AGENTE" -> pagoFlexViewModel.listarCompromisos()
+            rolNombre == "AGENTE" -> pagoFlexViewModel.listarCompromisosAgente()
             else -> pagoFlexViewModel.listarCompromisos(usuarioId)
         }
-        val foliosVisibles = compromisosVisibles.map { it.folio }.toSet()
-        pagoFlexViewModel.cargarReportes(
-            when {
-                rolNombre == "AGENTE" -> pagoFlexViewModel.listarReportes()
-                else -> pagoFlexViewModel.listarReportes().filter { it.folio in foliosVisibles }
-            }
-        )
-
-        pagoFlexViewModel.cargarServicios(
-            pagoFlexViewModel.listarServicios(usuarioId)
-        )
+        pagoFlexViewModel.cargarReportes(if (esEjecutivo) emptyList() else pagoFlexViewModel.listarReportes())
 
         pagoFlexViewModel.cargarCompromisos(compromisosVisibles)
         if (esEjecutivo) pagoFlexViewModel.cargarMontosPagadosEjecutivo(usuarioId)
@@ -131,6 +118,7 @@ fun AppNavegacion() {
                 nuevaContrasena = estado.nuevaContrasena,
                 confirmarContrasena = estado.confirmarContrasena,
                 contrasenaVisible = estado.contrasenaVisible,
+                confirmacionVisible = estado.confirmacionVisible,
                 error = estado.errorCorreo ?: estado.errorCodigo ?: estado.errorNuevaContrasena
                     ?: estado.errorConfirmarContrasena ?: estado.errorGeneral,
                 onCorreoCambia = recuperacion::onCorreoCambia,
@@ -138,6 +126,7 @@ fun AppNavegacion() {
                 onNuevaContrasenaCambia = recuperacion::onNuevaContrasenaCambia,
                 onConfirmarContrasenaCambia = recuperacion::onConfirmarContrasenaCambia,
                 onAlternarVisibilidad = recuperacion::onAlternarVisibilidad,
+                onAlternarVisibilidadConfirmacion = recuperacion::onAlternarVisibilidadConfirmacion,
                 onSolicitarCodigo = {
                     if (recuperacion.validarCorreo()) {
                         recuperacion.mostrarError("La recuperación aún no está conectada al servicio.")
@@ -177,9 +166,6 @@ fun AppNavegacion() {
                 compromisos = compromisos.filter {
                     it.usuario.id == usuarioActual?.id
                 },
-                servicios = servicios.filter {
-                    it.usuarioId == usuarioActual?.id
-                },
                 onVolver = {
                     pagoFlexViewModel.cerrarSesion()
 
@@ -198,13 +184,6 @@ fun AppNavegacion() {
                 onVerCompromisos = {
                     navController.navigate(Ruta.MisCompromisos.ruta)
                 },
-                onVerServicios = { navController.navigate(Ruta.ServiciosAsociados.ruta) },
-                onAgregarServicio = {
-                    navController.navigate(Ruta.AgregarServicio.ruta)
-                },
-                onEliminarServicios = {
-                    navController.navigate(Ruta.MisServicios.ruta)
-                },
                 onVerHistorial = {
                     navController.navigate(Ruta.HistorialPagos.ruta)
                 },
@@ -214,16 +193,6 @@ fun AppNavegacion() {
                 onVerHistorialReportes = {
                     navController.navigate(Ruta.HistorialReportes.ruta)
                 }
-            )
-        }
-
-        composable(Ruta.ServiciosAsociados.ruta) {
-            ServiciosAsociadosScreen(
-                servicios = servicios.filter { it.usuarioId == usuarioActual?.id },
-                compromisos = compromisos.filter { it.usuario.id == usuarioActual?.id },
-                onVerCompromiso = { folio -> navController.navigate(Ruta.Detalle.crear(folio)) },
-                onAgregarServicio = { navController.navigate(Ruta.AgregarServicio.ruta) },
-                onVolver = { navController.navigateUp() }
             )
         }
 
@@ -271,28 +240,7 @@ fun AppNavegacion() {
                             )
                         }.getOrDefault(false)
                     },
-                    onGuardarFoto = { bytes ->
-                        val actualizado = withContext(Dispatchers.IO) {
-                            runCatching {
-                                val guardado = pagoFlexViewModel.actualizarAvatar(
-                                    usuario.id,
-                                    bytes
-                                )
-
-                                if (guardado) {
-                                    pagoFlexViewModel.buscarPorId(usuario.id)
-                                } else {
-                                    null
-                                }
-                            }.getOrNull()
-                        }
-
-                        if (actualizado != null) {
-                            pagoFlexViewModel.iniciarSesion(actualizado)
-                        }
-
-                        actualizado != null
-                    },
+                    onGuardarFoto = { bytes -> pagoFlexViewModel.actualizarAvatar(usuario.id, bytes) },
                     onGuardarPerfil = { actualizado ->
                         val guardado = runCatching {
                             pagoFlexViewModel.actualizarUsuario(actualizado) == 1
@@ -319,11 +267,8 @@ fun AppNavegacion() {
                 onVolver = {
                     navController.navigateUp()
                 },
-                onReportar = { folio, motivo ->
-                    val enviado = pagoFlexViewModel.registrarReporte(
-                        folio,
-                        motivo
-                    )
+                onReportar = { folio, motivo, texto, adjunto ->
+                    val enviado = pagoFlexViewModel.registrarReporte(folio, motivo, texto, adjunto)
 
                     if (enviado) {
                         pagoFlexViewModel.cargarReportes(
@@ -359,64 +304,6 @@ fun AppNavegacion() {
             )
         }
 
-        composable(Ruta.AgregarServicio.ruta) {
-            val usuario = usuarioActual
-
-            if (usuario != null) {
-                AgregarServicioScreen(
-                    usuarioId = usuario.id,
-                    onVolver = {
-                        navController.navigateUp()
-                    },
-                    onServicioGuardado = {
-                        navController.popBackStack(Ruta.Usuario.ruta, false)
-                    },
-                    onGuardarServicio = { servicio ->
-                        val resultado = pagoFlexViewModel.insertarServicio(servicio)
-                        if (resultado is Resultado.Ok) {
-                            pagoFlexViewModel.agregarServicio(resultado.dato)
-                            val actualizados = withContext(Dispatchers.IO) {
-                                pagoFlexViewModel.listarCompromisos(usuario.id)
-                            }
-                            pagoFlexViewModel.cargarCompromisos(actualizados)
-                        }
-                        resultado
-                    }
-                )
-            }
-        }
-
-        composable(Ruta.MisServicios.ruta) {
-            MisServiciosScreen(
-                compromisos = compromisos.filter {
-                    it.usuario.id == usuarioActual?.id
-                },
-                onVolver = {
-                    navController.navigateUp()
-                },
-                onEliminar = { compromiso ->
-                    val usuario = usuarioActual
-
-                    if (usuario == null) {
-                        false
-                    } else {
-                        val eliminado = pagoFlexViewModel.eliminarCompromiso(
-                            compromiso.folio,
-                            usuario.id
-                        )
-
-                        if (eliminado) {
-                            pagoFlexViewModel.cargarCompromisos(
-                                pagoFlexViewModel.listarCompromisos(usuario.id)
-                            )
-                        }
-
-                        eliminado
-                    }
-                }
-            )
-        }
-
         composable(Ruta.Agente.ruta) {
             AgenteScreen(
                 usuario = usuarioActual,
@@ -437,6 +324,7 @@ fun AppNavegacion() {
                         }
                     }
                 },
+                onVerConversacion = { navController.navigate(Ruta.ConversacionReporte.crear(it)) },
                 onCambiarEstado = { reporte, estado, respuesta ->
                     val actualizado = if (estado == "En proceso") {
                         pagoFlexViewModel.actualizarEstadoReporte(
@@ -456,7 +344,7 @@ fun AppNavegacion() {
                             pagoFlexViewModel.listarReportes()
                         )
                         pagoFlexViewModel.cargarCompromisos(
-                            pagoFlexViewModel.listarCompromisos()
+                            pagoFlexViewModel.listarCompromisosAgente()
                         )
                     }
 
@@ -465,24 +353,36 @@ fun AppNavegacion() {
             )
         }
 
+        composable(Ruta.ConversacionReporte.ruta) { entrada ->
+            val folio = entrada.arguments?.getString("folio") ?: return@composable
+            ConversacionReporteScreen(
+                folio = folio,
+                esAgente = usuarioActual?.rolNombre == "AGENTE",
+                cargar = pagoFlexViewModel::conversacion,
+                enviar = pagoFlexViewModel::enviarMensaje,
+                descargar = pagoFlexViewModel::descargarAdjunto,
+                onVolver = {
+                    scope.launch {
+                        val actualizados = withContext(Dispatchers.IO) { pagoFlexViewModel.listarReportes() }
+                        pagoFlexViewModel.cargarReportes(actualizados)
+                        navController.navigateUp()
+                    }
+                }
+            )
+        }
+
         composable(Ruta.HistorialReportes.ruta) {
             val esAgente = usuarioActual?.rolNombre == "AGENTE"
 
-            val foliosUsuario = compromisos
-                .filter { it.usuario.id == usuarioActual?.id }
-                .map { it.folio }
-                .toSet()
-
+            LaunchedEffect(usuarioActual?.id) {
+                val actualizados = withContext(Dispatchers.IO) { pagoFlexViewModel.listarReportes() }
+                pagoFlexViewModel.cargarReportes(actualizados)
+            }
             HistorialReportesScreen(
-                reportes = if (esAgente) {
-                    reportes
-                } else {
-                    reportes.filter { it.folio in foliosUsuario }
-                },
-                compromisos = compromisos.filter {
-                    it.usuario.id == usuarioActual?.id
-                },
+                reportes = reportes,
+                compromisos = compromisos,
                 esAgente = esAgente,
+                onVerConversacion = { navController.navigate(Ruta.ConversacionReporte.crear(it)) },
                 onVolver = {
                     navController.navigateUp()
                 }
@@ -583,11 +483,8 @@ fun AppNavegacion() {
                             false
                         }
                     },
-                    onReportar = { motivo ->
-                        val enviado = pagoFlexViewModel.registrarReporte(
-                            folio,
-                            motivo
-                        )
+                    onReportar = { motivo, texto, adjunto ->
+                        val enviado = pagoFlexViewModel.registrarReporte(folio, motivo, texto, adjunto)
 
                         if (enviado) {
                             pagoFlexViewModel.cargarReportes(
@@ -625,8 +522,20 @@ fun AppNavegacion() {
             )
         }
 
+        composable(Ruta.CrearAgente.ruta) {
+            if (usuarioActual?.rolNombre == "EJECUTIVO") {
+                FormularioScreen(
+                    rolInicial = "AGENTE",
+                    onGuardarUsuario = pagoFlexViewModel::registrarAgente,
+                    onRegistroExitoso = {},
+                    onVolverInicio = { navController.navigateUp() }
+                )
+            }
+        }
+
         composable(Ruta.RegistrarCompromiso.ruta) {
             RegistrarCompromisoScreen(
+                cargarClientes = pagoFlexViewModel::clientesParaCompromiso,
                 onVolver = { navController.navigateUp() },
                 onGuardar = { rut, concepto, monto, fecha, cuota ->
                     val id = usuarioActual?.id
@@ -656,6 +565,7 @@ fun AppNavegacion() {
                 onVerPerfil = {
                     navController.navigate(Ruta.Perfil.ruta)
                 },
+                onCrearAgente = { navController.navigate(Ruta.CrearAgente.ruta) },
                 onRegistrarCompromiso = {
                     navController.navigate(Ruta.RegistrarCompromiso.ruta)
                 }

@@ -95,6 +95,7 @@ fun DetalleEjecutivoScreen(
                             editarCuota.errorGeneral = null
                         },
                         label = { Text("Monto de la cuota") },
+                        placeholder = { Text("Ej. 50000") },
                         isError = editarCuota.errorMonto != null,
                         supportingText = { editarCuota.errorMonto?.let { Text(it) } },
                         singleLine = true
@@ -107,6 +108,7 @@ fun DetalleEjecutivoScreen(
                             editarCuota.errorGeneral = null
                         },
                         label = { Text("Vencimiento (DD/MM/AAAA)") },
+                        placeholder = { Text("Ej. 15/03/2027") },
                         isError = editarCuota.errorFecha != null,
                         supportingText = { editarCuota.errorFecha?.let { Text(it) } },
                         singleLine = true
@@ -151,7 +153,8 @@ fun DetalleEjecutivoScreen(
                                 comentario = it
                                 error = null
                             },
-                            label = { Text("Comentario") }
+                            label = { Text("Comentario") },
+                            placeholder = { Text("Ej. Cobro duplicado") }
                         )
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

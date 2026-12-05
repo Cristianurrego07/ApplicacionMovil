@@ -15,9 +15,10 @@ class SesionPreferencias(context: Context) {
         private const val SIN_SESION = -1L
     }
 
-    fun guardar(idUsuario: Long) {
+    fun guardar(idUsuario: Long, token: String?) {
         prefs.edit {
             putLong(CLAVE_ID_USUARIO, idUsuario)
+            putString("token", token)
         }
     }
 
@@ -25,9 +26,12 @@ class SesionPreferencias(context: Context) {
         return prefs.getLong(CLAVE_ID_USUARIO, SIN_SESION)
     }
 
+    fun leerToken(): String? = prefs.getString("token", null)
+
     fun borrar() {
         prefs.edit {
             remove(CLAVE_ID_USUARIO)
+            remove("token")
         }
     }
 }

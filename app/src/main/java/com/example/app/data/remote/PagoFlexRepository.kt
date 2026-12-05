@@ -1,6 +1,7 @@
 package com.example.app.data.remote
 
 import android.util.Base64
+import com.example.app.model.AdjuntoTicket
 import com.example.app.model.Comprobante
 import com.example.app.model.Compromiso
 import com.example.app.model.Reporte
@@ -44,13 +45,28 @@ class PagoFlexRepository(
     }
 
     suspend fun iniciarSesion(identificador: String, contrasena: String) =
-        llamar { usuarios.login(LoginRequest(identificador, contrasena)).aModelo() }
+        llamar {
+            val respuesta = usuarios.login(LoginRequest(identificador, contrasena))
+            if (!respuesta.isSuccessful) throw HttpException(respuesta)
+            val usuario = requireNotNull(respuesta.body()).aModelo()
+            ApiClient.tokenSesion = requireNotNull(respuesta.headers()["X-Session-Token"])
+            usuario
+        }
 
     suspend fun registrarUsuario(
         rut: String, nombre: String, correo: String, contrasena: String, rolId: Long?,
         telefono: String = "", direccion: String = "", ciudad: String = ""
     ) = llamar {
         usuarios.registrar(RegistroUsuarioRequest(rut, nombre, correo, contrasena, rolId, telefono, direccion, ciudad)).aModelo()
+    }
+
+    suspend fun registrarAgente(usuario: Usuario, clave: String) = llamar {
+        usuarios.registrarAgente(RegistroUsuarioRequest(usuario.rut, usuario.nombre, usuario.correo, clave, null)).aModelo()
+    }
+
+    suspend fun recuperarSesion(id: Long) = llamar {
+        usuarios.sesion()
+        usuarios.obtener(id).aModelo()
     }
 
     suspend fun buscarPorId(id: Long) = llamar { usuarios.obtener(id).aModelo() }
@@ -78,6 +94,8 @@ class PagoFlexRepository(
     suspend fun restablecerContrasena(correo: String, codigo: String, nueva: String) =
         llamar { usuarios.restablecer(RestablecerContrasenaRequest(correo, codigo, nueva)).mensaje }
 
+    suspend fun clientesParaCompromiso() = llamar { usuarios.clientesParaCompromiso() }
+
     suspend fun listarCompromisosEjecutivo(id: Long) =
         llamar { cobranza.compromisosEjecutivo(id).map { it.aModelo() } }
 
@@ -101,6 +119,8 @@ class PagoFlexRepository(
         )
     }
 
+    suspend fun listarCompromisosAgente() = llamar { cobranza.compromisosAgente().map { it.aModelo() } }
+
     suspend fun listarCompromisos(usuarioId: Long? = null, estado: String? = null) =
         llamar { cobranza.compromisos(usuarioId, estado).map { it.aModelo() } }
 
@@ -109,13 +129,6 @@ class PagoFlexRepository(
 
     suspend fun aplazarCuota(usuarioId: Long, folio: String) =
         llamar { cobranza.aplazarCuota(folio, AplazamientoRequest(usuarioId)).map { it.aModelo() } }
-
-    suspend fun crearCompromiso(
-        folio: String, usuarioId: Long, rut: String?, nombre: String?, empresa: String,
-        concepto: String, monto: Int, vencimiento: String, recargo: Int? = null, cuota: String? = null
-    ) = llamar {
-        cobranza.crear(CompromisoRequest(folio, usuarioId, rut, nombre, empresa, concepto, monto, vencimiento, recargo, cuota)).aModelo()
-    }
 
     suspend fun eliminarCompromiso(folio: String) = llamar { cobranza.eliminar(folio) }
     suspend fun marcarCompromisoEnRevision(folio: String) = llamar { cobranza.marcarEnRevision(folio).aModelo() }
@@ -126,8 +139,20 @@ class PagoFlexRepository(
     suspend fun buscarComprobante(folio: String) = llamar { cobranza.comprobantePorFolio(folio).aModelo() }
     suspend fun listarComprobantes(usuarioId: Long) = llamar { cobranza.comprobantes(usuarioId).map { it.aModelo() } }
 
-    suspend fun registrarReporte(folio: String, usuarioId: Long, motivo: String, comentario: String? = null) =
-        llamar { reportes.registrar(ReporteRequest(folio, usuarioId, motivo, comentario)).aModelo() }
+    suspend fun registrarReporte(folio: String, usuarioId: Long, motivo: String,
+                                 texto: String, adjunto: AdjuntoTicket?) = llamar {
+        val comentario = texto.takeIf { motivo == "Otro" }
+        val mensaje = EntradaTicket(texto.takeIf { motivo != "Otro" }, adjunto?.nombre, adjunto?.contenido)
+        reportes.registrar(AperturaTicket(ReporteRequest(folio, usuarioId, motivo, comentario), mensaje)).aModelo()
+    }
+
+    suspend fun conversacion(folio: String) = llamar { reportes.conversacion(folio) }
+    suspend fun enviarMensaje(folio: String, texto: String, adjunto: AdjuntoTicket?) = llamar {
+        reportes.enviar(folio, EntradaTicket(texto, adjunto?.nombre, adjunto?.contenido))
+    }
+    suspend fun descargarAdjunto(folio: String, id: Long) = llamar {
+        reportes.adjunto(folio, id).use { it.bytes() }
+    }
 
     suspend fun listarReportes(usuarioId: Long? = null) = llamar { reportes.listar(usuarioId).map { it.aModelo() } }
     suspend fun tomarReporte(folio: String) = llamar { reportes.tomar(folio).aModelo() }
@@ -152,7 +177,8 @@ private fun UsuarioDto.aModelo() = Usuario(
     id = id, rut = rut, nombre = nombre, correo = correo, rolId = rolId,
     rolNombre = rolNombre.orEmpty(), telefono = telefono.orEmpty(),
     direccion = direccion.orEmpty(), ciudad = ciudad.orEmpty(),
-    avatar = avatar?.takeIf { it.isNotBlank() }?.let { Base64.decode(it, Base64.DEFAULT) }
+    avatar = avatar?.takeIf { it.isNotBlank() }?.let { Base64.decode(it, Base64.DEFAULT) },
+    empresa = empresa
 )
 
 private fun CompromisoDto.aModelo() = Compromiso(
