@@ -45,6 +45,7 @@ fun CampoContrasena(
         label = {
             Text(text = etiqueta)
         },
+        placeholder = { Text(if (etiqueta.contains("Repetir")) "Repite la misma contraseña" else "Ej. Clave2026!") },
         singleLine = true,
 
         leadingIcon = {
@@ -82,11 +83,7 @@ fun CampoContrasena(
                             R.drawable.ic_ojo
                         }
                     ),
-                    contentDescription = if (visible) {
-                        "Ocultar contraseña"
-                    } else {
-                        "Mostrar contraseña"
-                    },
+                    contentDescription = "${if (visible) "Ocultar" else "Mostrar"} ${etiqueta.lowercase()}",
                     modifier = Modifier.size(20.dp)
                 )
             }

@@ -101,4 +101,17 @@ class FormularioViewModelTest {
         assertNull(usuario)
         assertEquals("Debes aceptar los términos", viewModel.uiState.value.errorTerminos)
     }
+
+    @Test
+    fun visibilidadDeClaveYConfirmacionEsIndependiente() {
+        val formulario = FormularioViewModel()
+        formulario.onAlternarVisibilidad()
+        org.junit.Assert.assertTrue(formulario.uiState.value.contrasenaVisible)
+        org.junit.Assert.assertFalse(formulario.uiState.value.confirmacionVisible)
+
+        formulario.onAlternarVisibilidadConfirmacion()
+        formulario.onAlternarVisibilidad()
+        org.junit.Assert.assertFalse(formulario.uiState.value.contrasenaVisible)
+        org.junit.Assert.assertTrue(formulario.uiState.value.confirmacionVisible)
+    }
 }

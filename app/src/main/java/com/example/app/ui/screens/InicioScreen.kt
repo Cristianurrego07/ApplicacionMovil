@@ -53,7 +53,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.app.R
 import com.example.app.model.Compromiso
-import com.example.app.model.Servicio
 import com.example.app.model.Usuario
 import com.example.app.ui.components.RecordatorioCompromiso
 import com.example.app.ui.components.TarjetaCompromiso
@@ -71,17 +70,13 @@ import kotlinx.coroutines.launch
 fun InicioScreen(
     usuario: Usuario?,
     compromisos: List<Compromiso>,
-    servicios: List<Servicio>,
     onVolver: () -> Unit,
     onVerDetalle: (String) -> Unit,
     onVerPerfil: () -> Unit,
     onVerCompromisos: () -> Unit,
-    onAgregarServicio: () -> Unit,
-    onEliminarServicios: () -> Unit,
     onVerHistorial: () -> Unit,
     onReportarProblema: () -> Unit,
     onVerHistorialReportes: () -> Unit,
-    onVerServicios: () -> Unit = {}
 ) {
     val pendientes = compromisos.filter {
         it.estado == "Pendiente" || it.estado == "Vencido"
@@ -127,40 +122,6 @@ fun InicioScreen(
                         onClick = {
                             scope.launch { drawerState.close() }
                             onVerCompromisos()
-                        }
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                    Text(
-                        text = "Servicios",
-                        modifier = Modifier.padding(start = 20.dp, top = 14.dp, bottom = 4.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    NavigationDrawerItem(
-                        label = { Text("Mis servicios") },
-                        selected = false,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                            onVerServicios()
-                        }
-                    )
-                    NavigationDrawerItem(
-                        label = { Text("Agregar servicio") },
-                        selected = false,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                            onAgregarServicio()
-                        }
-                    )
-                    NavigationDrawerItem(
-                        label = { Text("Eliminar servicios") },
-                        selected = false,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                            onEliminarServicios()
                         }
                     )
                     HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
@@ -485,25 +446,13 @@ private fun InicioPreview() {
             )
         )
 
-        val servicios = listOf(
-            Servicio(
-                usuarioId = usuario.id,
-                nombreEmpresa = "Instituto Profesional",
-                rutPagador = "20.435.214-5",
-                alias = "Mensualidad"
-            )
-        )
-
         InicioScreen(
             usuario = usuario,
             compromisos = compromisos,
-            servicios = servicios,
             onVolver = {},
             onVerDetalle = {},
             onVerPerfil = {},
             onVerCompromisos = {},
-            onAgregarServicio = {},
-            onEliminarServicios = {},
             onVerHistorial = {},
             onReportarProblema = {},
             onVerHistorialReportes = {}

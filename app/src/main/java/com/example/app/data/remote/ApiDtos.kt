@@ -18,7 +18,8 @@ data class UsuarioDto(
     val telefono: String? = null,
     val direccion: String? = null,
     val ciudad: String? = null,
-    val avatar: String? = null
+    val avatar: String? = null,
+    val empresa: String? = null
 )
 
 data class RolDto(val id: Long, val nombre: String)
@@ -96,19 +97,6 @@ data class AsociarServicioRequest(
 data class PlanCuotasRequest(val usuarioId: Long, val cantidad: Int)
 
 data class AplazamientoRequest(val usuarioId: Long)
-
-data class CompromisoRequest(
-    val folio: String,
-    val usuarioId: Long,
-    val rutUsuario: String? = null,
-    val nombreUsuario: String? = null,
-    val empresa: String,
-    val concepto: String,
-    val monto: Int,
-    val vencimiento: String,
-    val recargo: Int? = null,
-    val numeroCuota: String? = null
-)
 
 data class PagoRequest(val medioPago: String, val canal: String? = "App")
 
@@ -202,3 +190,6 @@ data class EstadisticaDto(
     val mejorRacha: Int,
     val promedioDiasAnticipacion: Double
 )
+
+data class EntradaTicket(val texto: String?, val nombreArchivo: String?, val archivoBase64: String?)
+data class AperturaTicket(val reporte: ReporteRequest, val mensaje: EntradaTicket)

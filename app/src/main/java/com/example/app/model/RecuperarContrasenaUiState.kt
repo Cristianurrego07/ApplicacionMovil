@@ -9,6 +9,7 @@ data class RecuperarContrasenaUiState(
     val nuevaContrasena: String = "",
     val confirmarContrasena: String = "",
     val contrasenaVisible: Boolean = false,
+    val confirmacionVisible: Boolean = false,
 
     val errorCorreo: String? = null,
     val errorCodigo: String? = null,

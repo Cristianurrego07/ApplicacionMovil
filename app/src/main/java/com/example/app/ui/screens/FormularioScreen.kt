@@ -97,12 +97,14 @@ fun FormularioScreen(
             onContrasenaCambia = viewModel::onContrasenaCambia,
             onConfirmarContrasenaCambia = viewModel::onConfirmarContrasenaCambia,
             onAlternarVisibilidad = viewModel::onAlternarVisibilidad,
+            onAlternarVisibilidadConfirmacion = viewModel::onAlternarVisibilidadConfirmacion,
             onTerminosCambia = viewModel::onTerminosCambia,
             onRegistrar = {
-                val usuario = viewModel.onRegistrar()
+                val usuario = viewModel.onRegistrar(exigirTerminos = rolInicial != "AGENTE")
                 if (usuario != null) {
                     val usuarioGuardado = onGuardarUsuario(usuario, uiState.contrasena)
                     if (usuarioGuardado != null) {
+                        if (rolInicial == "AGENTE") viewModel.onAgenteCreado()
                         onRegistroExitoso(usuarioGuardado)
                     } else {
                         viewModel.onRegistroFallido(
@@ -132,6 +134,7 @@ fun FormularioContent(
     onContrasenaCambia: (String) -> Unit,
     onConfirmarContrasenaCambia: (String) -> Unit,
     onAlternarVisibilidad: () -> Unit,
+    onAlternarVisibilidadConfirmacion: () -> Unit,
     onTerminosCambia: (Boolean) -> Unit,
     onRegistrar: () -> Unit,
     onLimpiar: () -> Unit,
@@ -175,12 +178,13 @@ fun FormularioContent(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(if (esAgente) "Ingresa tus datos para registrarte como agente." else "Ingresa tus datos para registrarte como cliente.")
+            Text(if (esAgente) "Ingresa los datos del agente que atenderá los reportes." else "Ingresa tus datos para registrarte como cliente.")
 
             TarjetaSeccion(titulo = "Datos personales") {
                 CampoTexto(
                     valor = uiState.nombre,
                     etiqueta = "Nombre completo",
+                    ejemplo = "Ej. Pedro Pérez",
                     alCambiar = onNombreCambia,
                     error = uiState.errorNombre,
                     keyboardActions = KeyboardActions(onNext = { focoRut.requestFocus() })
@@ -188,6 +192,7 @@ fun FormularioContent(
                 CampoTexto(
                     valor = uiState.rut,
                     etiqueta = "RUT",
+                    ejemplo = "Ej. 12.345.678-5",
                     alCambiar = onRutCambia,
                     error = uiState.errorRut,
                     modifier = Modifier.focusRequester(focoRut),
@@ -196,6 +201,7 @@ fun FormularioContent(
                 CampoTexto(
                     valor = uiState.correo,
                     etiqueta = "Correo electrónico",
+                    ejemplo = "Ej. pedro@ejemplo.cl",
                     alCambiar = onCorreoCambia,
                     error = uiState.errorCorreo,
                     modifier = Modifier.focusRequester(focoCorreo),
@@ -214,22 +220,24 @@ fun FormularioContent(
                 CampoContrasena(
                     valor = uiState.confirmarContrasena,
                     alCambiar = onConfirmarContrasenaCambia,
-                    visible = uiState.contrasenaVisible,
-                    alAlternarVisible = onAlternarVisibilidad,
+                    visible = uiState.confirmacionVisible,
+                    alAlternarVisible = onAlternarVisibilidadConfirmacion,
                     error = uiState.errorConfirmarContrasena,
                     etiqueta = "Repetir contraseña",
                     modifier = Modifier.focusRequester(focoConfirmacion)
                 )
             }
 
-            TarjetaSeccion(titulo = "Términos") {
-                CasillaConTexto(
-                    texto = "Acepto los términos y condiciones",
-                    marcada = uiState.aceptaTerminos,
-                    alCambiar = onTerminosCambia
-                )
-                uiState.errorTerminos?.let { mensaje ->
-                    Text(mensaje, color = MaterialTheme.colorScheme.error)
+            if (!esAgente) {
+                TarjetaSeccion(titulo = "Términos") {
+                    CasillaConTexto(
+                        texto = "Acepto los términos y condiciones",
+                        marcada = uiState.aceptaTerminos,
+                        alCambiar = onTerminosCambia
+                    )
+                    uiState.errorTerminos?.let { mensaje ->
+                        Text(mensaje, color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
 
@@ -243,7 +251,7 @@ fun FormularioContent(
                     modifier = Modifier.weight(1f)
                 )
                 BotonPrincipal(
-                    texto = "Crear cuenta",
+                    texto = if (esAgente) "Crear agente" else "Crear cuenta",
                     onClick = onRegistrar,
                     modifier = Modifier.weight(1f)
                 )
@@ -251,7 +259,7 @@ fun FormularioContent(
 
             if (uiState.registroExitoso) {
                 Text(
-                    text = "Cuenta creada correctamente",
+                    text = if (esAgente) "Agente creado correctamente" else "Cuenta creada correctamente",
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -274,7 +282,7 @@ private fun FormularioVacioPreview() {
             uiState = FormularioUiState(),
             onNombreCambia = {}, onRutCambia = {}, onCorreoCambia = {},
             onContrasenaCambia = {}, onConfirmarContrasenaCambia = {},
-            onAlternarVisibilidad = {}, onTerminosCambia = {},
+            onAlternarVisibilidad = {}, onAlternarVisibilidadConfirmacion = {}, onTerminosCambia = {},
             onRegistrar = {}, onLimpiar = {}, onAbrirMenu = {}
         )
     }
@@ -296,7 +304,7 @@ private fun FormularioConErroresPreview(){
             ),
             onNombreCambia = {}, onRutCambia = {}, onCorreoCambia = {},
             onContrasenaCambia = {}, onConfirmarContrasenaCambia = {},
-            onAlternarVisibilidad = {}, onTerminosCambia = {},
+            onAlternarVisibilidad = {}, onAlternarVisibilidadConfirmacion = {}, onTerminosCambia = {},
             onRegistrar = {}, onLimpiar = {}, onAbrirMenu = {}
         )
     }

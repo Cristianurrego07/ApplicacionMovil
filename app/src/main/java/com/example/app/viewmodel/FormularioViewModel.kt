@@ -70,6 +70,10 @@ class FormularioViewModel : ViewModel() {
         }
     }
 
+    fun onAlternarVisibilidadConfirmacion() {
+        _uiState.update { it.copy(confirmacionVisible = !it.confirmacionVisible) }
+    }
+
     fun onAlternarVisibilidad() {
         _uiState.update {
             it.copy(contrasenaVisible = !it.contrasenaVisible)
@@ -89,7 +93,11 @@ class FormularioViewModel : ViewModel() {
         _uiState.value = FormularioUiState()
     }
 
-    fun onRegistrar(): Usuario? {
+    fun onAgenteCreado() {
+        _uiState.value = FormularioUiState(registroExitoso = true)
+    }
+
+    fun onRegistrar(exigirTerminos: Boolean = true): Usuario? {
         val estado = _uiState.value
 
         val errorNombre = when {
@@ -160,7 +168,7 @@ class FormularioViewModel : ViewModel() {
             else -> null
         }
 
-        val errorTerminos = if (!estado.aceptaTerminos) {
+        val errorTerminos = if (exigirTerminos && !estado.aceptaTerminos) {
             "Debes aceptar los términos"
         } else {
             null

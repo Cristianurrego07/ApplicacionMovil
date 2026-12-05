@@ -1,11 +1,9 @@
 package com.example.app.ui.components
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.graphics.Bitmap
-import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +78,8 @@ fun ControlesFotoPerfil(
 
                 if (bytes == null || !onGuardarFoto(bytes)) {
                     avisar("No se pudo guardar la foto. Intenta con otra imagen.")
+                } else {
+                    avisar("Foto de perfil guardada")
                 }
             } finally {
                 guardando = false
@@ -121,47 +121,8 @@ fun ControlesFotoPerfil(
         }
     }
 
-    val galeria = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { resultado ->
-        val uri = resultado.data?.data
-
-        if (resultado.resultCode == Activity.RESULT_OK && uri != null) {
-            guardar {
-                ConvertidorImagen.desdeUri(context, uri)
-            }
-        }
-    }
-
-    fun abrirGaleria() {
-        try {
-            val intent = Intent(
-                Intent.ACTION_PICK,
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-            )
-
-            galeria.launch(intent)
-        } catch (_: ActivityNotFoundException) {
-            avisar("No hay una galería disponible.")
-        } catch (_: SecurityException) {
-            avisar(
-                mensaje = "Permiso denegado para la galería",
-                permisoDenegado = true
-            )
-        }
-    }
-
-    val permisoGaleria = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        if (Permisos.tieneImagenes(context)) {
-            abrirGaleria()
-        } else {
-            avisar(
-                mensaje = "Permiso denegado para la galería",
-                permisoDenegado = true
-            )
-        }
+    val galeria = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) guardar { ConvertidorImagen.desdeUri(context, uri) }
     }
 
     Column(
@@ -209,11 +170,7 @@ fun ControlesFotoPerfil(
             OutlinedButton(
                 enabled = !guardando,
                 onClick = {
-                    if (Permisos.tieneImagenes(context)) {
-                        abrirGaleria()
-                    } else {
-                        permisoGaleria.launch(Permisos.permisosImagenes())
-                    }
+                    galeria.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = MaterialTheme.colorScheme.primary

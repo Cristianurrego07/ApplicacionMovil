@@ -5,12 +5,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.example.app.validacion.Validaciones
+import com.example.app.model.ClienteParaCompromiso
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class CompromisoEjecutivoViewModel : ViewModel() {
     var rut by mutableStateOf("")
+        private set
+    var clienteSeleccionado by mutableStateOf<ClienteParaCompromiso?>(null)
+        private set
     var concepto by mutableStateOf("")
     var monto by mutableStateOf("")
     var vencimiento by mutableStateOf("")
@@ -22,8 +26,20 @@ class CompromisoEjecutivoViewModel : ViewModel() {
     var errorTotalCuotas by mutableStateOf<String?>(null)
     var errorGeneral by mutableStateOf<String?>(null)
 
+    fun cambiarRut(valor: String) {
+        if (clienteSeleccionado?.rut != valor) clienteSeleccionado = null
+        rut = valor
+        errorRut = null
+        errorGeneral = null
+    }
+
+    fun seleccionarCliente(cliente: ClienteParaCompromiso) {
+        cambiarRut(cliente.rut)
+        clienteSeleccionado = cliente
+    }
+
     suspend fun guardar(onGuardar: suspend (String, String, Int, String, String) -> Boolean): Boolean {
-        errorRut = if (!Validaciones.rutValido(rut)) {
+        errorRut = if (clienteSeleccionado?.rut != rut && !Validaciones.rutValido(rut)) {
             "Ingresa un RUT válido con puntos y guion"
         } else {
             null

@@ -136,7 +136,6 @@ class PerfilViewModel : ViewModel() {
         val errorDireccion = if (estado.direccion.length > 120) "La dirección no puede superar 120 caracteres" else null
         val errorCiudad = when {
             estado.ciudad.isBlank() -> null
-            !Validaciones.nombreValido(estado.ciudad) -> "La ciudad solo debe contener letras"
             else -> null
         }
 

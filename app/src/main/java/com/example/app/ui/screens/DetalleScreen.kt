@@ -61,7 +61,7 @@ fun DetalleScreen(
     compromiso: Compromiso,
     onVolver: () -> Unit,
     onPagar: (String) -> Boolean,
-    onReportar: (String) -> Boolean,
+    onReportar: suspend (String, String, com.example.app.model.AdjuntoTicket?) -> Boolean,
     saldoPlan: Int? = null,
     montoPagado: Int? = null,
     onVerComprobante: (() -> Unit)? = null,
@@ -536,7 +536,7 @@ private fun DetallePendientePreview() {
             compromiso = compromiso,
             onVolver = {},
             onPagar = { true },
-            onReportar = { true }
+            onReportar = { _, _, _ -> true }
         )
     }
 }

@@ -138,17 +138,19 @@ fun AgregarServicioContent(
                 CampoTexto(
                     valor = uiState.rutPagador,
                     etiqueta = "RUT",
+                    ejemplo = "Ej. 12.345.678-5",
                     alCambiar = onRutPagadorCambia,
                     error = uiState.errorRutPagador
                 )
                 CampoTexto(
                     valor = uiState.alias,
                     etiqueta = "Descripción o alias",
+                    ejemplo = "Ej. Internet de la casa",
                     alCambiar = onAliasCambia,
                     error = uiState.errorAlias
                 )
                 Text(
-                    "Usa un nombre fácil de reconocer para identificar este compromiso.",
+                    "Usa un nombre fácil de reconocer para identificar este servicio.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

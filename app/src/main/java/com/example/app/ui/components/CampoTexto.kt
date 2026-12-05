@@ -22,7 +22,8 @@ fun CampoTexto(
     error: String? = null,
     modifier: Modifier = Modifier,
     imeAction: ImeAction = ImeAction.Next,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    ejemplo: String? = null
 ) {
     OutlinedTextField(
         value = valor,
@@ -33,6 +34,7 @@ fun CampoTexto(
             Text(text = etiqueta)
         },
 
+        placeholder = { ejemplo?.let { Text(it) } },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         keyboardActions = keyboardActions,
