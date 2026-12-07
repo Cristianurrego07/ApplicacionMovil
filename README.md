@@ -1,36 +1,33 @@
 # PagoFlex
 
-Aplicación Android para consultar y gestionar compromisos de pago. Incluye acceso para clientes, agentes de atención y ejecutivos de empresa.
+App Android para gestionar compromisos de pago. Usa Kotlin, Jetpack Compose y Retrofit. El backend `microserviciosPF` usa Java 21, Spring Boot y MySQL.
 
-## Tecnologías
+## Flujos por rol
 
-- Kotlin, Jetpack Compose y Material 3.
-- ViewModel y StateFlow para el estado de las pantallas.
-- SQLiteOpenHelper para los datos locales y SharedPreferences para la sesión.
-- WorkManager para recordatorios de vencimiento.
-- JUnit para las pruebas unitarias.
+- **Cliente** · Consulta compromisos, registra pagos de demostración, revisa comprobantes y reporta problemas. Puede enviar mensajes y adjuntar archivos a sus reportes.
+- **Ejecutivo** · Busca clientes por nombre o RUT, asigna compromisos, gestiona cuotas y crea agentes de su empresa.
+- **Agente** · Atiende los reportes de su empresa, intercambia mensajes y archivos de hasta 5 MB con el cliente y resuelve el cobro.
 
-## Funciones
+La foto de perfil se guarda en el servidor. Android usa WorkManager para los recordatorios de vencimiento.
 
-- Inicio de sesión único y navegación según el rol de la cuenta.
-- Registro de clientes con validaciones de RUT, correo y contraseña.
-- Consulta de servicios y compromisos, con búsqueda y filtros por estado.
-- Pago del compromiso y consulta de su comprobante.
-- Cuotas mensuales y aplazamiento para servicios externos; el ejecutivo puede registrar y modificar cuotas de compromisos de su empresa.
-- Envío de reportes, atención por agentes y consulta de las respuestas.
-- Foto de perfil con cámara o galería y recordatorios de vencimiento configurables.
+## Backend
 
-## Ejecutar el proyecto
+| Módulo | Puerto | Función |
+|---|---:|---|
+| Eureka | `8761` | Registro y descubrimiento de servicios |
+| Gateway | `8080` | Entrada de la app y enrutamiento de solicitudes |
+| Usuarios | `8081` | Cuentas, sesiones, empresas y perfiles |
+| Cobranza | `8083` | Compromisos, cuotas, pagos y comprobantes |
+| Hábito | `8084` | Avisos, estadísticas y reconocimientos |
+| Reportes | `8085` | Atención, conversaciones y adjuntos |
 
-1. Abrir esta carpeta en Android Studio y esperar la sincronización de Gradle.
-2. Seleccionar un emulador o dispositivo Android con API 24 o superior.
-3. Ejecutar la configuración `app`.
-4. Para las pruebas unitarias, ejecutar la tarea Gradle `testDebugUnitTest`.
+## Ejecutar en local
 
-## Estado actual y trabajo pendiente
+1. Inicia MySQL, Eureka, los cuatro servicios de negocio y el Gateway.
+2. Abre este repositorio en Android Studio, sincroniza Gradle y selecciona un emulador con API 24 o superior.
+3. Conecta el emulador al Gateway local en el puerto 8080 y ejecuta la app desde Android Studio.
 
-Los datos, usuarios, reportes y pagos se guardan en SQLite del dispositivo. Los importes automáticos de servicios externos son datos locales de demostración; no provienen de una empresa ni de una API. Los pagos no cobran dinero real. Un cambio de dispositivo no transfiere estos datos.
+## Pruebas
 
-La pantalla de recuperación valida el correo, pero el envío y verificación del código y el cambio de clave aún necesitan conectarse a un microservicio. También queda completar el avance de foco y revisar las validaciones de todos los formularios, ampliar las animaciones y conectar las operaciones y notificaciones que correspondan al backend. No se deben solicitar ni guardar datos de tarjetas bancarias.
-
-La base de datos cuenta con migraciones para conservar los datos al actualizar la aplicación. Para comprobar el trabajo del equipo, usar commits descriptivos y repartir las tareas entre integrantes; consultar el historial de Git para conocer la participación real.
+- **Android** · 24 pruebas unitarias de validación, formularios y reglas de cuotas.
+- **Backend** · 230 pruebas unitarias y de integración entre los seis módulos.
